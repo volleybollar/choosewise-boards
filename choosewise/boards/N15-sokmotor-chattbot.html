@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>N15 · Search engine vs chatbot</title>
+<link rel="stylesheet" href="../tema.css">
+<style>
+  /* =====================================================================
+     N15 SÖKMOTOR OCH CHATTBOT (Johans önskemål 2026-12-16)
+     En lång board i fyra delar i samma bild:
+       1. How a search engine works  (webben → index → sökning → träffar → klick)
+       2. How a chatbot answers      (träningsdata + webbsökning → svar ord för ord)
+       3. Google today: both in one  (AI-svar överst, länkar under, och klicken)
+       4. Summering                  (de tre sida vid sida)
+     Vänsterkolumnen (x 120–560) visar det som händer bakom fönstret.
+     Webbläsarfönstret står till höger (x 640–1550, y 230–900).
+     Budskapen landar i ett band under fönstret (y 922).
+     Inget ligger där Borumi-rutan sitter (x ≥ 1570 och y ≥ 720).
+     ===================================================================== */
+
+  /* ---------- Rubrikerna ----------
+     Fyra rubriker på samma plats; bara en syns åt gången. */
+  .rubrik { z-index: 6; }
+
+  /* ---------- Paneler i vänsterkolumnen ----------
+     Vita kort med tunn kant. Kanten blir koppar när panelen är i fokus. */
+  .panel {
+    position: absolute; left: 120px; width: 440px;
+    background: var(--cw-vit, #FFFFFF);
+    border: 3px solid var(--cw-kant-ljus); border-radius: var(--cw-radie-media);
+  }
+  .panel-rubrik {
+    position: absolute; left: 28px; top: 22px; margin: 0;
+    font-size: var(--cw-min-etikett); font-weight: var(--cw-vikt-stark); line-height: 1.2;
+  }
+  .panel .etikett { position: absolute; left: 28px; width: 384px; margin: 0; }
+
+  /* ---------- Del 1: webbsidorna och indexet ----------
+     Tolv förenklade webbsidor (färgad rubrikrad och grå streck, ingen text).
+     De ligger först utspridda över scenen och sorteras sedan in i indexet.
+     Skriptet räknar ut var de ligger; här står bara hur de ser ut. */
+  .webben-text { position: absolute; left: 120px; top: 236px; margin: 0; }
+  .index-panel { top: 230px; height: 670px; z-index: 1; }
+  .index-text { top: 520px; }
+  .webbsida {
+    position: absolute; left: 0; top: 0; width: 200px; height: 130px; z-index: 3;
+    background: var(--cw-vit, #FFFFFF); border: 3px solid var(--cw-kant-ljus); border-radius: 14px;
+    overflow: hidden; transform-origin: 0 0;
+  }
+  .webbsida b { display: block; height: 26px; }
+  .webbsida i { display: block; height: 12px; margin: 14px 18px 0; border-radius: 6px; background: var(--cw-ljus-alt); }
+  .webbsida i:last-child { width: 55%; }
+
+  /* ---------- Webbläsarfönstret ----------
+     Ett generiskt fönster utan varumärke, som i N5. Delarna avlöser
+     varandra inne i fönstret som lager ovanpå varandra. */
+  .fonster {
+    position: absolute; left: 640px; top: 230px; width: 910px; height: 670px; z-index: 2;
+    background: var(--cw-vit, #FFFFFF); border: 2px solid var(--cw-kant-ljus);
+    border-radius: var(--cw-radie-media); overflow: hidden;
+    box-shadow: 0 24px 60px rgba(11, 58, 111, .14);
+  }
+  .list { height: 76px; background: var(--cw-ljus-alt); display: flex; align-items: center; gap: 14px; padding: 0 28px; }
+  .list i { width: 18px; height: 18px; border-radius: 50%; background: var(--cw-kant-ljus); }
+  .adress { margin-left: 24px; flex: 1; height: 40px; border-radius: 999px; background: var(--cw-ljus); }
+  .lager { position: absolute; inset: 0; }
+  .lager.chatt { z-index: 2; }   /* chatten ligger över Google-lagret: svaret glider in i AI-rutan */
+
+  /* Sökrutan: rundad ruta med ett förstoringsglas (används i del 1 och 3). */
+  .sokruta {
+    position: absolute; left: 40px; top: 96px; width: 830px; height: 84px;
+    border: 3px solid var(--cw-kant-ljus); border-radius: 42px; background: var(--cw-vit, #FFFFFF);
+  }
+  .sokruta svg { position: absolute; left: 26px; top: 22px; }
+  .sokruta span {
+    position: absolute; left: 80px; top: 0; line-height: 78px;
+    font-size: var(--cw-min-etikett); white-space: nowrap;
+  }
+
+  /* En träff: en siffra i en ring, rubriken som länk och ett grått streck
+     i stället för texten under. I del 1 visar siffran ordningen; i del 2 och 3
+     används samma ringar för källorna, så att 1 och 2 i AI-svaret pekar på träffarna. */
+  .traff { position: absolute; left: 40px; width: 830px; height: 82px; }
+  .nr {
+    display: inline-block; width: 56px; height: 56px; border-radius: 50%;
+    border: 3px solid var(--cw-accent); color: var(--cw-accent);
+    font-size: var(--cw-min-etikett); line-height: 50px; text-align: center; font-weight: var(--cw-vikt-stark);
+  }
+  .traff .nr { position: absolute; left: 0; top: 0; }
+  .traff .titel {
+    position: absolute; left: 80px; top: 0; line-height: 56px; white-space: nowrap;
+    font-size: var(--cw-min-etikett); color: var(--cw-accent);
+  }
+  .traff i { position: absolute; left: 80px; top: 66px; width: 560px; height: 16px; border-radius: 8px; background: var(--cw-ljus-alt); }
+
+  /* Sidan som öppnas efter klicket: rubrik och grå streck. */
+  .sida1 h2 {
+    position: absolute; left: 40px; top: 110px; margin: 0;
+    font-size: 56px; font-weight: var(--cw-vikt-display); line-height: 1.1;
+  }
+  .sida1 i { position: absolute; left: 40px; height: 18px; border-radius: 9px; background: var(--cw-ljus-alt); }
+
+  /* ---------- Del 2: chatten ----------
+     Frågan i en ljusgrå bubbla till höger (fast storlek, bara texten skrivs
+     fram), svaret till vänster med en rund avatar, som i N5. */
+  .bubbla {
+    position: absolute; right: 40px; top: 96px; width: 790px; height: 84px; padding: 0 36px;
+    background: var(--cw-ljus-alt); border-radius: 42px;
+    font-size: var(--cw-min-etikett); line-height: 84px; white-space: nowrap;
+  }
+  .avatar { position: absolute; left: 40px; top: 204px; width: 56px; height: 56px; border-radius: 50%; background: var(--cw-accent); }
+  .svar { position: absolute; left: 120px; top: 200px; width: 770px; }
+  .svar p { margin: 0 0 10px; font-size: var(--cw-min-etikett); line-height: 52px; white-space: nowrap; }
+  .kallor { position: absolute; display: flex; align-items: center; gap: 16px; }
+  .kallor .etikett { margin-right: 6px; }
+  .kallor2 { left: 120px; top: 410px; }
+
+  /* Vänsterkolumnen i del 2: träningsdatan (ett stort, låst arkiv) och
+     webbsökningen (sidor som hämtas just nu). */
+  .tranad { top: 230px; height: 330px; }
+  .arkiv { position: absolute; left: 28px; top: 90px; width: 300px; height: 100px; }
+  /* Arkivets "ryggar": tre rader ränder, ritade med en bakgrund. */
+  .arkiv i {
+    display: block; height: 22px; margin-bottom: 9px; border-radius: 4px;
+    background: repeating-linear-gradient(90deg, var(--cw-serie-3) 0 18px, transparent 18px 26px);
+  }
+  .las { position: absolute; left: 350px; top: 100px; }
+  .tranad .etikett { top: 186px; }
+  .webbsok { top: 590px; height: 310px; }
+  .minisida {
+    position: absolute; top: 90px; width: 112px; height: 73px;
+    background: var(--cw-vit, #FFFFFF); border: 3px solid var(--cw-kant-ljus); border-radius: 10px; overflow: hidden;
+  }
+  .minisida b { display: block; height: 15px; }
+  .minisida i { display: block; height: 8px; margin: 9px 12px 0; border-radius: 4px; background: var(--cw-ljus-alt); }
+  .webbsok .etikett { top: 186px; }
+
+  /* ---------- Del 3: Google-sidan ----------
+     AI-svaret i en ljusgrå ruta överst, källorna uppe till höger i rutan och
+     träffarna under. Texten i rutan är svaret från del 2, som glider in. */
+  .ai-ruta {
+    position: absolute; left: 40px; top: 196px; width: 830px; height: 218px;
+    background: var(--cw-ljus-alt); border-radius: var(--cw-radie-media);
+  }
+  .ai-ruta .etikett {
+    position: absolute; left: 30px; top: 20px; margin: 0;
+    font-weight: var(--cw-vikt-stark); color: var(--cw-accent);
+  }
+  .kallor3 { right: 70px; top: 216px; }
+
+  /* Klicken i vänsterkolumnen (Pew Research Center 2025). */
+  .klick { position: absolute; left: 120px; top: 236px; width: 440px; height: 680px; }
+  .klick .etikett { position: absolute; margin: 0; }
+  .tal {
+    position: absolute; margin: 0; line-height: 1;
+    font-size: var(--cw-min-siffra); font-weight: var(--cw-vikt-tunn);
+  }
+  .koppar { color: var(--cw-glod-text); }
+
+  /* ---------- Budskapen ----------
+     En mening per del, under fönstret. De landar i koppar: de är i fokus. */
+  .budskap {
+    position: absolute; left: 640px; top: 922px; width: 910px; margin: 0;
+    font-size: 52px; font-weight: var(--cw-vikt-text); line-height: 1.1; color: var(--cw-glod-text);
+  }
+
+  /* ---------- Del 4: summeringen ----------
+     Tre kolumner som slutar vid x 1560, före Borumi-rutan. Miniatyrerna är
+     förenklade former utan text, eftersom text där skulle bli under 42 px. */
+  .kol { position: absolute; top: 236px; width: 430px; height: 640px; }
+  .kol h2 {
+    margin: 0; font-size: 52px; font-weight: var(--cw-vikt-stark); line-height: 1.1;
+    color: var(--cw-glod-text);
+  }
+  .mini {
+    position: absolute; left: 0; top: 84px; width: 430px; height: 260px; overflow: hidden;
+    background: var(--cw-vit, #FFFFFF); border: 3px solid var(--cw-kant-ljus); border-radius: 20px;
+  }
+  .mini .mlist { height: 30px; background: var(--cw-ljus-alt); }
+  .mini i { position: absolute; display: block; border-radius: 8px; }
+  .mini .ljus { background: var(--cw-ljus-alt); }
+  .mini .kant { background: var(--cw-kant-ljus); }
+  .mini .accent { background: var(--cw-accent); }
+  .mini .ring { border: 3px solid var(--cw-accent); border-radius: 50%; }
+  .mini .pill { border: 3px solid var(--cw-kant-ljus); border-radius: 18px; }
+  .punkter { position: absolute; left: 0; top: 384px; width: 430px; }
+  .punkter p {
+    position: relative; margin: 0 0 24px; padding-left: 30px;
+    font-size: var(--cw-min-etikett); line-height: 1.2;
+  }
+  .punkter p::before {
+    content: ''; position: absolute; left: 0; top: 20px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--cw-accent);
+  }
+
+  /* ---------- Linjer, pilar och muspekaren ----------
+     Ligger överst men tar inte emot klick (pointer-events: none). */
+  .overlagg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 5; }
+  .pekare { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; }
+  .pekare .ringen {
+    position: absolute; left: -22px; top: -22px; width: 44px; height: 44px;
+    border-radius: 50%; border: 3px solid var(--cw-accent);
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== BOARDEN (ljus scen: kameran syns) ===== -->
+<div class="cw ljus">
+
+  <!-- Rubrikerna för de fyra delarna. -->
+  <h1 class="rubrik r1">How a search engine works</h1>
+  <h1 class="rubrik r2">How a chatbot answers</h1>
+  <h1 class="rubrik r3">Google today: both in one</h1>
+  <h1 class="rubrik r4">Search engine vs chatbot</h1>
+
+  <!-- ===== DEL 1, vänster: webben och indexet =====
+       Webbsidorna (.webbsida) skapas av skriptet längst ned. -->
+  <p class="etikett webben-text">The web</p>
+  <div class="panel index-panel">
+    <p class="panel-rubrik">Index</p>
+    <p class="etikett dampad index-text">Built before<br>you search</p>
+  </div>
+  <div class="webbsidor"></div>
+
+  <!-- ===== FÖNSTRET ===== -->
+  <div class="fonster">
+    <div class="list"><i></i><i></i><i></i><div class="adress"></div></div>
+
+    <!-- Del 1: sökrutan och träfflistan. Träffarnas rubriker står på tre ställen: här,
+         på sidan som öppnas och på Google-sidan i del 3. Byt på alla tre om exemplet byts.
+         Frågan sätts av FRAGA i skriptet. -->
+    <div class="lager sok1">
+      <div class="sokruta">
+        <svg width="36" height="36" viewBox="0 0 36 36"><circle cx="15" cy="15" r="11" fill="none" stroke="#4E5A68" stroke-width="4"/><line x1="23" y1="23" x2="33" y2="33" stroke="#4E5A68" stroke-width="4" stroke-linecap="round"/></svg>
+        <span class="sokord"></span>
+      </div>
+      <div class="traff t1" style="top:210px"><span class="nr">1</span><span class="titel">Why leaves change color</span><i></i></div>
+      <div class="traff t2" style="top:320px"><span class="nr">2</span><span class="titel">Fall colors explained</span><i></i></div>
+      <div class="traff t3" style="top:430px"><span class="nr">3</span><span class="titel">Leaf pigments for students</span><i></i></div>
+    </div>
+
+    <!-- Del 1: sidan som öppnas efter klicket. -->
+    <div class="lager sida1">
+      <h2>Why leaves change color</h2>
+      <i style="top:210px; width:780px"></i>
+      <i style="top:250px; width:820px"></i>
+      <i style="top:290px; width:700px"></i>
+      <i style="top:360px; width:800px"></i>
+      <i style="top:400px; width:760px"></i>
+      <i style="top:440px; width:520px"></i>
+    </div>
+
+    <!-- Del 3: Google-sidan. Svaret i AI-rutan är chattens svar (se nedan),
+         som glider in här. -->
+    <div class="lager google">
+      <div class="sokruta sok3">
+        <svg width="36" height="36" viewBox="0 0 36 36"><circle cx="15" cy="15" r="11" fill="none" stroke="#4E5A68" stroke-width="4"/><line x1="23" y1="23" x2="33" y2="33" stroke="#4E5A68" stroke-width="4" stroke-linecap="round"/></svg>
+        <span>why do leaves change color in fall</span>
+      </div>
+      <div class="ai-ruta"><p class="etikett">AI-generated answer</p></div>
+      <div class="kallor kallor3"><span class="etikett dampad">Sources</span><span class="nr">1</span><span class="nr">2</span></div>
+      <div class="traff traff3" style="top:436px"><span class="nr">1</span><span class="titel">Why leaves change color</span><i></i></div>
+      <div class="traff traff3" style="top:546px"><span class="nr">2</span><span class="titel">Fall colors explained</span><i></i></div>
+    </div>
+
+    <!-- Del 2: chatten. Svaret är allmänt känd biologi: klorofyllet bryts
+         ned på hösten och då syns de gula och orange färgämnena. -->
+    <div class="lager chatt">
+      <div class="bubbla"></div>
+      <div class="avatar"></div>
+      <div class="svar">
+        <p class="p1">Leaves have green chlorophyll.</p>
+        <p class="p2">In fall, trees stop making it.</p>
+        <p class="p3">Yellow and orange pigments show.</p>
+      </div>
+      <div class="kallor kallor2"><span class="etikett dampad">Sources</span><span class="nr">1</span><span class="nr">2</span></div>
+    </div>
+  </div>
+
+  <!-- ===== DEL 2, vänster: träningsdatan och webbsökningen ===== -->
+  <div class="panel tranad">
+    <p class="panel-rubrik">Training data</p>
+    <div class="arkiv"><i></i><i></i><i></i></div>
+    <!-- Hänglåset: arkivet är stängt, det lär sig inget nytt efter slutdatumet. -->
+    <svg class="las" width="44" height="56" viewBox="0 0 44 56"><path d="M10 24 V16 a12 12 0 0 1 24 0 V24" fill="none" stroke="#0B3A6F" stroke-width="5"/><rect x="2" y="24" width="40" height="30" rx="6" fill="#0B3A6F"/></svg>
+    <p class="etikett dampad">Learned up to<br>a cutoff date</p>
+  </div>
+  <div class="panel webbsok">
+    <p class="panel-rubrik">Web search</p>
+    <div class="minisida" style="left:28px"><b style="background:var(--cw-serie-1)"></b><i></i><i></i></div>
+    <div class="minisida" style="left:156px"><b style="background:var(--cw-serie-2)"></b><i></i><i></i></div>
+    <div class="minisida" style="left:284px"><b style="background:var(--cw-serie-3)"></b><i></i><i></i></div>
+    <!-- Kopior av sidorna som flyger mot chatten när de hämtas. De syns bara under flygningen
+         och försvinner in under fönstrets kant. -->
+    <div class="minisida flygare" style="left:28px"><b style="background:var(--cw-serie-1)"></b><i></i><i></i></div>
+    <div class="minisida flygare" style="left:156px"><b style="background:var(--cw-serie-2)"></b><i></i><i></i></div>
+    <div class="minisida flygare" style="left:284px"><b style="background:var(--cw-serie-3)"></b><i></i><i></i></div>
+    <p class="etikett dampad">Right now</p>
+  </div>
+
+  <!-- ===== DEL 3, vänster: klicken =====
+       Källa: Pew Research Center, "Google users are less likely to click on
+       links when an AI summary appears in the results" (Chapekis och Lieb,
+       22 juli 2025). 900 vuxna i USA, Google-sökningar i mars 2025: klick på
+       en vanlig träff vid 15 % av besöken utan AI-svar och 8 % med AI-svar;
+       klick på en länk i själva AI-svaret vid 1 % av besöken. -->
+  <div class="klick">
+    <p class="etikett klick-rubrik" style="left:0; top:4px; font-weight:600">Clicked a result</p>
+    <div class="k15">
+      <p class="tal" style="left:0; top:70px">15%</p>
+      <p class="etikett dampad" style="left:0; top:180px">no AI<br>answer</p>
+    </div>
+    <div class="k8">
+      <p class="tal koppar" style="left:230px; top:70px">8%</p>
+      <p class="etikett dampad" style="left:230px; top:180px">with AI<br>answer</p>
+    </div>
+    <div class="k1">
+      <p class="tal koppar" style="left:0; top:330px">1%</p>
+      <p class="etikett dampad" style="left:0; top:440px; width:440px">clicked a link<br>in the AI answer</p>
+    </div>
+    <p class="etikett dampad kalla" style="left:0; top:580px; width:440px">Source: Pew Research Center, 2025 (U.S.)</p>
+  </div>
+
+  <!-- ===== BUDSKAPEN, ett per del ===== -->
+  <p class="budskap b1">Finds pages that already exist</p>
+  <p class="budskap b2">Writes a new answer, word by word</p>
+  <p class="budskap b3">AI answer on top, links below</p>
+
+  <!-- ===== DEL 4: SUMMERINGEN =====
+       Miniatyrerna ritas med små former (i). Positionerna står direkt på
+       varje form, mätt i px inne i miniatyren (430 × 260). -->
+  <div class="kol k-sok" style="left:120px">
+    <h2>Search engine</h2>
+    <div class="mini">
+      <div class="mlist"></div>
+      <i class="pill" style="left:30px; top:50px; width:364px; height:36px"></i>
+      <i class="ring" style="left:30px; top:108px; width:24px; height:24px"></i>
+      <i class="accent" style="left:68px; top:110px; width:200px; height:14px"></i>
+      <i class="ljus" style="left:68px; top:132px; width:290px; height:9px"></i>
+      <i class="ring" style="left:30px; top:160px; width:24px; height:24px"></i>
+      <i class="accent" style="left:68px; top:162px; width:170px; height:14px"></i>
+      <i class="ljus" style="left:68px; top:184px; width:270px; height:9px"></i>
+      <i class="ring" style="left:30px; top:212px; width:24px; height:24px"></i>
+      <i class="accent" style="left:68px; top:214px; width:220px; height:14px"></i>
+    </div>
+    <div class="punkter">
+      <p>Finds pages that already exist</p>
+      <p>You pick what<br>to click</p>
+    </div>
+  </div>
+  <div class="kol k-chatt" style="left:625px">
+    <h2>Chatbot</h2>
+    <div class="mini">
+      <div class="mlist"></div>
+      <i class="ljus" style="left:180px; top:50px; width:216px; height:38px; border-radius:19px"></i>
+      <i class="accent" style="left:30px; top:110px; width:26px; height:26px; border-radius:50%"></i>
+      <i class="kant" style="left:72px; top:112px; width:300px; height:13px"></i>
+      <i class="kant" style="left:72px; top:138px; width:320px; height:13px"></i>
+      <i class="kant" style="left:72px; top:164px; width:260px; height:13px"></i>
+      <i class="kant" style="left:72px; top:190px; width:290px; height:13px"></i>
+      <i class="ring" style="left:72px; top:218px; width:22px; height:22px"></i>
+      <i class="ring" style="left:102px; top:218px; width:22px; height:22px"></i>
+    </div>
+    <div class="punkter">
+      <p>Writes a new answer each time</p>
+      <p>Training data plus web search</p>
+    </div>
+  </div>
+  <div class="kol k-google" style="left:1130px">
+    <h2>Google today</h2>
+    <div class="mini">
+      <div class="mlist"></div>
+      <i class="pill" style="left:30px; top:44px; width:364px; height:32px"></i>
+      <i class="ljus" style="left:30px; top:88px; width:364px; height:94px; border-radius:14px"></i>
+      <i class="accent" style="left:48px; top:102px; width:150px; height:12px"></i>
+      <i class="kant" style="left:48px; top:126px; width:300px; height:11px"></i>
+      <i class="kant" style="left:48px; top:148px; width:250px; height:11px"></i>
+      <i class="ring" style="left:30px; top:196px; width:22px; height:22px"></i>
+      <i class="accent" style="left:64px; top:200px; width:190px; height:13px"></i>
+      <i class="ring" style="left:30px; top:228px; width:22px; height:22px"></i>
+      <i class="accent" style="left:64px; top:232px; width:160px; height:13px"></i>
+    </div>
+    <div class="punkter">
+      <p>AI answer on top, links below</p>
+      <p>Fewer clicks:<br>15%&nbsp;→&nbsp;8%</p>
+    </div>
+  </div>
+
+  <!-- ===== LINJER OCH PILAR =====
+       Del 1: tre linjer från de matchande korten i indexet till träffarna.
+       Del 2: två pilar från panelerna fram till chattfönstret. -->
+  <svg class="overlagg linjer" viewBox="0 0 1920 1080">
+    <path d="M526 459 C596 459, 610 468, 676 468" fill="none" stroke="#C2793A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M526 552 C596 552, 610 578, 676 578" fill="none" stroke="#C2793A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M526 645 C596 645, 610 688, 676 688" fill="none" stroke="#C2793A" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+  <svg class="overlagg pilar" viewBox="0 0 1920 1080">
+    <path class="pil-tranad" d="M572 395 L622 395" fill="none" stroke="#0B3A6F" stroke-width="5" stroke-linecap="round"/>
+    <path class="spets-tranad" d="M612 383 L626 395 L612 407" fill="none" stroke="#0B3A6F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="pil-webb" d="M572 745 L622 745" fill="none" stroke="#0B3A6F" stroke-width="5" stroke-linecap="round"/>
+    <path class="spets-webb" d="M612 733 L626 745 L612 757" fill="none" stroke="#0B3A6F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+
+  <!-- ===== MUSPEKAREN ===== Spetsen ligger i (0, 0); ringen visar klicket. -->
+  <div class="pekare">
+    <div class="ringen"></div>
+    <svg width="40" height="58" viewBox="-2 -2 40 58" style="position:absolute; left:-2px; top:-2px"><path d="M0 0 L0 44 L11 34 L19 52 L27 48 L19 31 L34 31 Z" fill="#0C1A2E" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+
+<script src="../../skills/board-sync/assets/gsap.min.js"></script>
+<script src="../spelare.js"></script>
+<script>
+  /* ===== INSTÄLLNINGAR ===== Frågan som eleven ställer i alla tre delarna. */
+  var FRAGA = 'why do leaves change color in fall';
+
+  /* Färgerna hämtas ur tema.css, så att boarden följer temat. */
+  var rot = getComputedStyle(document.documentElement);
+  function farg(namn) { return rot.getPropertyValue(namn).trim(); }
+  var KOPPAR = farg('--cw-glod'), KOPPAR_TEXT = farg('--cw-glod-text'),
+      TEXT = farg('--cw-text-ljus'), KANT = farg('--cw-kant-ljus');
+  var SERIER = [farg('--cw-serie-1'), farg('--cw-serie-2'), farg('--cw-serie-3')];
+
+  /* ===== WEBBSIDORNA I DEL 1 =====
+     SPRIDNING: var varje sida ligger på webben (x, y, lutning i grader).
+     I indexet ligger de i ett rutnät med tre kolumner och fyra rader.
+     Sidorna 5, 8 och 11 (högerkolumnen) matchar sökningen. */
+  var SPRIDNING = [
+    [160, 330, -4], [450, 300, 3], [760, 350, -2], [1060, 310, 4], [1340, 360, -3],
+    [290, 540, 2], [600, 580, -4], [910, 530, 3], [1220, 570, -2],
+    [150, 760, 3], [480, 790, -3], [820, 770, 2]
+  ];
+  var MATCHAR = [5, 8, 11];
+  var behallare = document.querySelector('.webbsidor');
+  var sidor = SPRIDNING.map(function (p, i) {
+    var s = document.createElement('div');
+    s.className = 'webbsida';
+    s.innerHTML = '<b style="background:' + SERIER[i % 3] + '"></b><i></i><i></i><i></i>';
+    behallare.appendChild(s);
+    gsap.set(s, { x: p[0], y: p[1], rotation: p[2] });
+    return s;
+  });
+  function platsX(i) { return 154 + (i % 3) * 130; }        // kolumn i indexet
+  function platsY(i) { return 330 + Math.floor(i / 3) * 93; } // rad i indexet
+  var matchade = MATCHAR.map(function (i) { return sidor[i]; });
+  var omatchade = sidor.filter(function (s, i) { return MATCHAR.indexOf(i) < 0; });
+
+  /* ===== TEXT SOM SKRIVS FRAM =====
+     Frågan skrivs fram tecken för tecken (del 1 och 2) och svaret visas ord
+     för ord (del 2). Tre räknare säger hur mycket som syns; tidslinjen flyttar
+     räknarna och ritar om texten varje gång den uppdateras (ritaText). Då blir
+     texten rätt både när exporten spolar och när boarden spelas om. */
+  var sokord1 = document.querySelector('.sok1 .sokord');
+  var bubbla = document.querySelector('.bubbla');
+  document.querySelector('.sok3 span').textContent = FRAGA;   // del 3 visar samma fråga, färdigskriven
+  // Varje ord i svaret läggs i en egen span, så att raderna står still medan orden kommer.
+  document.querySelectorAll('.svar p').forEach(function (p) {
+    p.innerHTML = p.textContent.split(' ').map(function (w) { return '<span class="ord">' + w + '</span>'; }).join(' ');
+  });
+  var ord = Array.prototype.slice.call(document.querySelectorAll('.svar .ord'));
+  var visatSok = { n: 0 }, visatFraga = { n: 0 }, visatOrd = { n: 0 };
+  function ritaText() {
+    sokord1.textContent = FRAGA.slice(0, Math.round(visatSok.n));
+    bubbla.textContent = FRAGA.slice(0, Math.round(visatFraga.n));
+    var n = Math.floor(visatOrd.n + 0.001);
+    ord.forEach(function (o, i) { o.style.visibility = i < n ? 'visible' : 'hidden'; });
+  }
+  ritaText();
+
+  /* ===== STARTLÄGET =====
+     Allt som kommer fram senare göms här (autoAlpha döljer helt). */
+  gsap.set(['.r2', '.r3', '.r4', '.webben-text', '.index-panel', '.index-text', '.sida1', '.chatt',
+            '.avatar', '.kallor2', '.tranad', '.webbsok', '.sok3', '.ai-ruta', '.kallor3', '.ai-ruta .etikett', '.flygare',
+            '.klick-rubrik', '.k15', '.k8', '.k1', '.kalla', '.pekare'], { autoAlpha: 0 });
+  gsap.set('.fonster', { autoAlpha: 0, y: 40 });
+  gsap.set(['.sok1 .traff', '.traff3'], { autoAlpha: 0, y: 30 });
+  gsap.set(['.budskap', '.k8', '.k1'], { autoAlpha: 0, y: 20 });
+  gsap.set('.kol > *', { autoAlpha: 0, y: 24 });
+  gsap.set('.pekare', { x: 1250, y: 600 });
+  gsap.set('.pekare .ringen', { opacity: 0 });   // ringen syns bara när pekaren klickar
+  // Linjerna och pilarna ritas fram: streckad linje som är helt "förskjuten".
+  document.querySelectorAll('.linjer path, .pil-tranad, .pil-webb').forEach(function (p) {
+    var l = p.getTotalLength();
+    gsap.set(p, { strokeDasharray: l, strokeDashoffset: l });
+  });
+  gsap.set(['.spets-tranad', '.spets-webb'], { autoAlpha: 0 });
+  // Linjerna göms tills de ritas, annars syns deras rundade ändar som prickar.
+  gsap.set(['.linjer', '.pil-tranad', '.pil-webb'], { autoAlpha: 0 });
+
+  /* ===== RÖRELSEN ===== Provtider; synken flyttar dem efter Johans röst. */
+  var EASE = 'power2.out';
+  var tl = gsap.timeline({ paused: true, defaults: { ease: EASE, duration: 0.8 }, onUpdate: ritaText });
+
+  // Skriver fram frågan tecken för tecken. Ger tillbaka hur lång tid det tar.
+  function skrivFram(raknare, start) {
+    var tid = FRAGA.length / 18;   // ungefär 18 tecken i sekunden
+    tl.to(raknare, { n: FRAGA.length, duration: tid, ease: 'none' }, start);
+    return tid;
+  }
+  // Muspekaren klickar: en ring som växer och försvinner.
+  function klick(t) {
+    tl.fromTo('.pekare .ringen', { scale: 0.3, opacity: 0.9 },
+      { scale: 1.5, opacity: 0, duration: 0.5, ease: 'power1.out', immediateRender: false }, t);
+  }
+
+  /* ---------- DEL 1: How a search engine works ---------- */
+  // 1. Webben: sidor som redan finns dyker upp över hela scenen.
+  var t = 0.8;
+  tl.to('.webben-text', { autoAlpha: 1 }, t);
+  tl.from(sidor, { autoAlpha: 0, scale: 0.7, stagger: 0.07 }, t);
+
+  // 2. Indexet: sidorna sorteras in i kartoteket, innan någon har sökt.
+  t = 3.2;
+  tl.to('.webben-text', { autoAlpha: 0, duration: 0.3 }, t);
+  tl.to('.index-panel', { autoAlpha: 1, duration: 0.6 }, t + 0.3);
+  sidor.forEach(function (s, i) {
+    tl.to(s, { x: platsX(i), y: platsY(i), scale: 0.56, rotation: 0, duration: 1.2, ease: 'power2.inOut' }, t + 0.1 + i * 0.04);
+  });
+  tl.to('.index-text', { autoAlpha: 1 }, t + 1.4);
+
+  // 3. Sökningen: fönstret kommer fram, pekaren klickar i sökrutan och frågan skrivs.
+  t = 6.0;
+  tl.to('.fonster', { autoAlpha: 1, y: 0 }, t);
+  tl.to('.pekare', { autoAlpha: 1, duration: 0.4 }, t + 0.5);
+  tl.to('.pekare', { x: 1150, y: 380, duration: 0.9, ease: 'power2.inOut' }, t + 0.6);
+  klick(t + 1.5);
+  tl.to('.pekare', { x: 1430, y: 530, duration: 0.6, ease: 'power2.inOut' }, t + 1.8);  // ur vägen för texten
+  var tSkriv = t + 1.9;
+  var tidSkriv = skrivFram(visatSok, tSkriv);
+
+  // 4. Matchningen: korten som passar lyser i koppar, de andra tonas ned,
+  //    och linjerna leder till den rangordnade träfflistan.
+  t = tSkriv + tidSkriv + 0.7;
+  tl.to(omatchade, { opacity: 0.38, duration: 0.6 }, t);
+  tl.to(matchade, { borderColor: KOPPAR, duration: 0.6 }, t);
+  tl.set('.linjer', { autoAlpha: 1 }, t + 0.4);
+  tl.to('.linjer path', { strokeDashoffset: 0, duration: 0.9, stagger: 0.18, ease: 'power2.inOut' }, t + 0.4);
+  tl.to('.sok1 .traff', { autoAlpha: 1, y: 0, stagger: 0.18 }, t + 1.0);
+
+  // 5. Klicket: eleven väljer den första träffen och sidan öppnas.
+  t += 2.6;
+  tl.to('.linjer', { opacity: 0, duration: 0.4 }, t);
+  tl.to(matchade, { borderColor: KANT, duration: 0.4 }, t);
+  tl.to(['.index-panel'].concat(sidor), { opacity: 0.38, duration: 0.4 }, t);
+  tl.to('.pekare', { x: 900, y: 470, duration: 0.8, ease: 'power2.inOut' }, t);
+  tl.to('.sok1 .t1 .titel', { color: KOPPAR_TEXT, duration: 0.4 }, t + 0.8);
+  klick(t + 0.8);
+  tl.to('.sok1', { autoAlpha: 0, duration: 0.3 }, t + 1.4);
+  tl.to('.pekare', { autoAlpha: 0, duration: 0.3 }, t + 1.4);
+  tl.to('.sida1', { autoAlpha: 1, duration: 0.6 }, t + 1.75);
+
+  // 6. Budskapet landar.
+  t += 3.0;
+  tl.to('.b1', { autoAlpha: 1, y: 0 }, t);
+
+  /* ---------- DEL 2: How a chatbot answers ---------- */
+  // 7. Del 1 tonas ut, chatten kommer fram och elevens fråga skrivs.
+  t += 2.2;
+  tl.to(['.b1', '.sida1', '.index-panel', '.index-text', '.r1'].concat(sidor), { autoAlpha: 0, duration: 0.4 }, t);
+  tl.to(['.r2', '.chatt'], { autoAlpha: 1, duration: 0.6 }, t + 0.45);
+  var tFraga = t + 1.2;
+  var tidFraga = skrivFram(visatFraga, tFraga);
+
+  // 8. Träningsdatan: ett stort arkiv med ett slutdatum.
+  t = tFraga + tidFraga + 0.7;
+  tl.to('.tranad', { autoAlpha: 1, duration: 0.6 }, t);
+  tl.to('.tranad', { borderColor: KOPPAR, duration: 0.6 }, t + 0.2);
+  tl.set('.pil-tranad', { autoAlpha: 1 }, t + 0.3);
+  tl.to('.pil-tranad', { strokeDashoffset: 0, duration: 0.5 }, t + 0.3);
+  tl.to('.spets-tranad', { autoAlpha: 1, duration: 0.3 }, t + 0.7);
+
+  // 9. Webbsökningen: sidor som hämtas just nu.
+  t += 1.8;
+  tl.to('.tranad', { borderColor: KANT, duration: 0.4 }, t);
+  tl.to('.webbsok', { autoAlpha: 1, duration: 0.6 }, t);
+  tl.to('.webbsok', { borderColor: KOPPAR, duration: 0.6 }, t + 0.2);
+  tl.from('.webbsok .minisida:not(.flygare)', { autoAlpha: 0, y: 20, stagger: 0.18 }, t + 0.3);
+  tl.set('.pil-webb', { autoAlpha: 1 }, t + 0.6);
+  tl.to('.pil-webb', { strokeDashoffset: 0, duration: 0.5 }, t + 0.6);
+  tl.to('.spets-webb', { autoAlpha: 1, duration: 0.3 }, t + 1.0);
+  // Kopiorna flyger längs pilen mot chatten och försvinner in under fönstrets kant.
+  tl.fromTo('.flygare', { autoAlpha: 1, x: 0, y: 0, scale: 1 },
+    { x: function (i) { return 560 - i * 128; }, y: 25, scale: 0.6, autoAlpha: 0,
+      duration: 0.9, stagger: 0.18, ease: 'power2.in', immediateRender: false }, t + 0.9);
+
+  // 10. Svaret skrivs ord för ord, och källorna kommer under.
+  t += 2.0;
+  tl.to('.webbsok', { borderColor: KANT, duration: 0.4 }, t);
+  tl.to('.avatar', { autoAlpha: 1, duration: 0.5 }, t);
+  var tOrd = t + 0.4, tidOrd = ord.length / 5;   // fem ord i sekunden
+  tl.to(visatOrd, { n: ord.length, duration: tidOrd, ease: 'none' }, tOrd);
+  tl.to('.kallor2', { autoAlpha: 1 }, tOrd + tidOrd + 0.4);
+
+  // 11. Budskapet landar.
+  t = tOrd + tidOrd + 1.6;
+  tl.to('.b2', { autoAlpha: 1, y: 0 }, t);
+
+  /* ---------- DEL 3: Google today: both in one ---------- */
+  // 12. Frågan blir en sökruta, svaret glider in i AI-rutan överst
+  //     och träffarna från del 1 glider in under.
+  t += 2.2;
+  tl.to(['.b2', '.tranad', '.webbsok', '.pilar', '.bubbla', '.avatar', '.p3', '.kallor2', '.r2'],
+    { autoAlpha: 0, duration: 0.4 }, t);
+  tl.to(['.r3', '.sok3', '.ai-ruta'], { autoAlpha: 1, duration: 0.6 }, t + 0.45);
+  tl.to('.svar', { x: -50, y: 80, duration: 0.8, ease: 'power2.inOut' }, t + 0.45);
+  // Etiketten och källorna kommer först när svaret har landat, så att ingen text glider över dem.
+  tl.to('.ai-ruta .etikett', { autoAlpha: 1, duration: 0.5 }, t + 1.25);
+  tl.to('.kallor3', { autoAlpha: 1, duration: 0.6 }, t + 1.4);
+  tl.to('.traff3', { autoAlpha: 1, y: 0, stagger: 0.18 }, t + 1.6);
+
+  // 13. Budskapet landar.
+  t += 2.8;
+  tl.to('.b3', { autoAlpha: 1, y: 0 }, t);
+
+  // 14. Klicken: 15 % utan AI-svar, sedan 8 % med AI-svar (boardens enda ljud).
+  t += 1.8;
+  tl.to(['.klick-rubrik', '.k15'], { autoAlpha: 1, stagger: 0.18 }, t);
+  var t8 = t + 1.6;
+  tl.to(['.fonster', '.b3'], { opacity: 0.38, duration: 0.6 }, t8);
+  tl.to('.b3', { color: TEXT, duration: 0.6 }, t8);
+  tl.to('.k8', { autoAlpha: 1, y: 0 }, t8);
+  Tavla.ljud(tl, t8 + 0.3, 'landa');
+
+  // 15. Bara 1 % klickar på en länk i själva AI-svaret. Källan under.
+  t = t8 + 2.0;
+  tl.to('.k8 .tal', { color: TEXT, duration: 0.5 }, t);
+  tl.to('.k1', { autoAlpha: 1, y: 0 }, t);
+  tl.to('.kalla', { autoAlpha: 1 }, t + 0.8);
+
+  /* ---------- DEL 4: summeringen ---------- */
+  // 16–18. Allt tonas ut och de tre kolumnerna byggs upp en i taget.
+  //        Den nya kolumnens rubrik är i koppar; den förra går tillbaka.
+  t += 2.6;
+  tl.to(['.fonster', '.b3', '.klick', '.r3'], { autoAlpha: 0, duration: 0.5 }, t);
+  tl.to('.r4', { autoAlpha: 1, duration: 0.6 }, t + 0.55);
+  var kolumner = gsap.utils.toArray('.kol');
+  kolumner.forEach(function (k, i) {
+    var tk = t + 0.55 + i * 2.6;
+    if (i > 0) tl.to(kolumner[i - 1].querySelector('h2'), { color: TEXT, duration: 0.5 }, tk);
+    tl.to(k.children, { autoAlpha: 1, y: 0, stagger: 0.18 }, tk);
+  });
+
+  // 19. Vila: alla tre kolumnerna i full styrka, inget i koppar.
+  t = t + 0.55 + 3 * 2.6;
+  tl.to(kolumner[2].querySelector('h2'), { color: TEXT, duration: 0.5 }, t);
+  tl.to({}, { duration: 2.5 });
+
+  Tavla.start(tl);
+</script>
+</body>
+</html>
