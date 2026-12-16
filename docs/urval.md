@@ -169,6 +169,7 @@ Har du fler skärmdumpar tar jag med dem.
 | N8 | Character reference sheet | En figur från flera vinklar (framifrån, sidan, bakifrån) plus uttryck och detaljer, med etiketter. Visar hur man låser en karaktär mellan AI-bilder. |
 | N9 | iPad | Samma idé som 151 Phone frame, men en generisk surfplatta med innehåll som rullar. Ingen Apple-logotyp. |
 | N10 | Bärbar dator | Samma idé som 151, men en generisk laptop i MacBook-form. Ingen Apple-logotyp. |
+| N14 | Enhetskarusell | En enhet står still och bilderna glider genom skärmen ett steg i taget. Fem varianter: datorskärm, laptop, surfplatta, telefon och telefon med flöde. Johans önskemål 2026-12-16. |
 
 ## Claudes förslag på fler boards (godkända av Johan 2026-10-28)
 
