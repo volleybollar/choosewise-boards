@@ -46,7 +46,7 @@
 - Skapa: `choosewise/boards/media/karusell/` (6 jpg)
 
 **Gränssnitt:**
-- Ger: filnamnen nedan, som uppgift 2 och 3 använder i `EXEMPEL`.
+- Ger: filnamnen nedan, som Task 2 och 3 använder i `EXEMPEL`.
 
 - [ ] **Steg 1: Förminska och kopiera med `sips`** (macOS), som jpg:
   - `infografik-elev/` (bredd 1440): ur `~/Projekt/AI-OS/media/grafik/infografik-stilar/` ta `inbyggda/scientific.png` → `0-scientific.jpg`, `elev/1-water-cycle-s86.png` → `1-water-cycle.jpg`, `elev/2-fractions-s69.png` → `2-fractions.jpg`, `elev/3-spanish-cafe-s17.png` → `3-spanish-cafe.jpg`, `elev/4-plate-tectonics-s133.png` → `4-plate-tectonics.jpg` och `elev/5-industrial-revolution-s85.png` → `5-industrial-revolution.jpg`.
@@ -68,12 +68,12 @@ Förväntat: 18 nya filer. Infografikerna är 1440 × ca 804, Visual codes ca 11
 - Tillfällig: `choosewise/boards/_prov-N14.html` (tas bort i steg 7)
 
 **Gränssnitt:**
-- Använder: mapparna från uppgift 1.
+- Använder: mapparna från Task 1.
 - Ger (överst i skriptet, i den här ordningen):
   - `var ENHET = 'laptop';` med giltiga värden `datorskarm | laptop | surfplatta | telefon | telefon-flode`.
   - `var BILDER = null;` som är Johans egen lista `[{ fil: 'media/…', text: '…' }, …]`. `null` betyder enhetens exempelbilder.
   - `var EXEMPEL = { datorskarm: [...], laptop: [...], surfplatta: [...], telefon: [...], 'telefon-flode': [...] }`. Infografikerna gäller datorskarm och laptop, visual-codes-stora surfplatta, och karusell båda telefonerna. Alla `text: ''` utom laptopen, som får korta bildtexter (`'Scientific'`, `'Ages 8–9 · Science'`, `'Ages 11–12 · Maths'`, `'Ages 14–15 · Spanish'`, `'Ages 15–16 · Geography'`, `'Ages 13–14 · History'`, samma pillertexter som i filmen) så att galleriet visar båda lägena.
-  - `var ENHETER = { <namn>: { skarm: { x, y, b, h }, ram, horn, bakgrund, plats: { b, h }, textY, delar } }`. `ram` är ramens tjocklek i px, `horn` en CSS-radie, `bakgrund` skärmens färg (`'#000000'`, eller `'#FFFFFF'` för telefon-flode), `plats` bildens plats i remsan, `textY` överkanten för bildtext och prickar, och `delar(cw)` en funktion som ritar det som är unikt för enheten (silver och appram). Uppgift 3 fyller i de fyra andra med måtten ur designens tabell.
+  - `var ENHETER = { <namn>: { skarm: { x, y, b, h }, ram, horn, bakgrund, plats: { b, h }, textY, delar } }`. `ram` är ramens tjocklek i px, `horn` en CSS-radie, `bakgrund` skärmens färg (`'#000000'`, eller `'#FFFFFF'` för telefon-flode), `plats` bildens plats i remsan, `textY` överkanten för bildtext och prickar, och `delar(cw)` en funktion som ritar det som är unikt för enheten (silver och appram). Task 3 fyller i de fyra andra med måtten ur designens tabell.
 
 - [ ] **Steg 1: Kör kontrollen innan filen finns**
 
@@ -124,12 +124,12 @@ Kopiera boarden till `choosewise/boards/_prov-N14.html` och sätt `BILDER` där,
 - Ändra: `choosewise/boards/N14-enhetskarusell.html` (fyra poster i `ENHETER` och deras `delar`)
 
 **Gränssnitt:**
-- Använder: `ENHETER`-formen och `delar(cw)` från uppgift 2. Ändra inte tidslinjen.
+- Använder: `ENHETER`-formen och `delar(cw)` från Task 2. Ändra inte tidslinjen.
 
 - [ ] **Steg 1: Kör kontrollen för en enhet som inte finns än**
 
 Kör stillbilder.py mot `…?enhet=surfplatta` vid 3.9.
-Förväntat: laptopen (det reservval som byggdes i uppgift 2). Det visar att posten saknas.
+Förväntat: laptopen (det reservval som byggdes i Task 2). Det visar att posten saknas.
 
 - [ ] **Steg 2: Fyll i de fyra posterna med måtten ur designens tabell**
 - `datorskarm`: ram 24, hörn `'30px'`. `delar` ritar silverhalsen 96 × 104 (x 912) direkt under ramen och silverfoten 340 × 26 (x 790, rundad) under halsen. Både hals och fot ligger bakom ramen.
