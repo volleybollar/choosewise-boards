@@ -170,6 +170,7 @@ Har du fler skärmdumpar tar jag med dem.
 | N9 | iPad | Samma idé som 151 Phone frame, men en generisk surfplatta med innehåll som rullar. Ingen Apple-logotyp. |
 | N10 | Bärbar dator | Samma idé som 151, men en generisk laptop i MacBook-form. Ingen Apple-logotyp. |
 | N14 | Enhetskarusell | En enhet står still och bilderna glider genom skärmen ett steg i taget. Fem varianter: datorskärm, laptop, surfplatta, telefon och telefon med flöde. Johans önskemål 2026-12-16. |
+| N15 | Sökmotor och chattbot | En lång board i fyra delar: sökmotorn (webben, indexet, sökningen, träffarna, klicket), chattboten (träningsdata och webbsökning, svaret ord för ord), Google med AI-svar överst och vad det gör med klicken (Pew Research Center 2025), och en summering sida vid sida. Johans önskemål 2026-12-16. |
 
 ## Claudes förslag på fler boards (godkända av Johan 2026-10-28)
 
