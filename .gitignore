@@ -10,3 +10,5 @@ out/
 choosewise/ljud/
 # Renderade klipp per film: byggs om med synk.py.
 choosewise/film-*/ut/
+# Johans inspelade röst i filmerna: hör inte hemma i ett publikt repo (provfilmens say-röst är redan incheckad).
+choosewise/film-*/rost.wav
